@@ -128,6 +128,9 @@ def test_pipeline_fault_swap_exchanges_two_columns():
     assert result.records[0]["features"]["x"] == 1.0
     assert result.records[1]["features"]["x"] == 20.0
     assert result.records[1]["features"]["y"] == 2.0
+    # The columns also trade places, so a column-order bug changes the key order.
+    assert list(result.records[0]["features"]) == ["x", "y"]
+    assert list(result.records[1]["features"]) == ["y", "x"]
 
 
 def test_pipeline_fault_swap_requires_swap_with():
