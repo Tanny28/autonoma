@@ -32,7 +32,9 @@ class RateLimiter:
         self._last_success_at: float | None = None
 
     def is_allowed(self, action: Action) -> bool:
-        if action not in MODEL_CHANGING_ACTIONS:
+        # Rollback is the undo: never block it. It still starts a cooldown,
+        # so the model is not retrained straight after being rolled back.
+        if action not in MODEL_CHANGING_ACTIONS or action is Action.ROLLBACK:
             return True
         if self._last_success_at is None:
             return True
