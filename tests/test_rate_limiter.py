@@ -58,14 +58,24 @@ def test_non_model_changing_actions_are_not_rate_limited():
     assert limiter.is_allowed(Action.ESCALATE)
 
 
-def test_rollback_and_recalibration_are_rate_limited_too():
+def test_recalibration_is_rate_limited_but_rollback_never_is():
     clock = FakeClock()
     limiter = RateLimiter(cooldown_seconds=300, clock=clock)
 
     limiter.record_success(Action.RETRAIN)
 
-    assert not limiter.is_allowed(Action.ROLLBACK)
     assert not limiter.is_allowed(Action.RECALIBRATE)
+    assert limiter.is_allowed(Action.ROLLBACK)
+
+
+def test_rollback_starts_cooldown_for_retrain():
+    clock = FakeClock()
+    limiter = RateLimiter(cooldown_seconds=300, clock=clock)
+
+    limiter.record_success(Action.ROLLBACK)
+
+    assert not limiter.is_allowed(Action.RETRAIN)
+    assert limiter.is_allowed(Action.ROLLBACK)
 
 
 def test_negative_cooldown_is_rejected():
