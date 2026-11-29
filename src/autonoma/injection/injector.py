@@ -172,6 +172,11 @@ def pipeline_fault(
         for record in after_onset:
             features = record["features"]
             features[feature], features[swap_with] = features.get(swap_with), features.get(feature)
+            # Also swap the column positions, so a column-order bug shows in the key order.
+            keys = list(features)
+            i, j = keys.index(feature), keys.index(swap_with)
+            keys[i], keys[j] = keys[j], keys[i]
+            record["features"] = {key: features[key] for key in keys}
 
     return InjectionResult(
         records=modified,

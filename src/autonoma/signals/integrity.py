@@ -68,7 +68,9 @@ def _schema_order_changed(
 ) -> bool:
     if not reference or not current:
         return False
-    return list(reference[0]["features"].keys()) != list(current[0]["features"].keys())
+    expected = list(reference[0]["features"].keys())
+    # Check every row: a column-order fault can start partway through the window.
+    return any(list(record["features"].keys()) != expected for record in current)
 
 
 def integrity_signals(

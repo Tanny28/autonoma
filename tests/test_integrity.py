@@ -60,12 +60,8 @@ def test_staleness_fires_on_freeze_fault():
 
 
 def test_schema_order_fires_on_reordered_columns():
-    # The injector's "swap" fault swaps values, not column order, so this
-    # case reorders the columns directly.
     ref = _clean_stream(seed=1)
-    cur = [
-        {"features": {"y": r["features"]["y"], "x": r["features"]["x"]}, "label": 0} for r in ref
-    ]
+    cur = pipeline_fault(ref, "x", ONSET, severity=1, kind="swap", swap_with="y").records
     result = integrity_signals(ref, cur, FEATURES)
     assert result.schema_order_changed is True
 
