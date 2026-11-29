@@ -90,9 +90,7 @@ class PredictionStore:
         with self._engine.connect() as connection:
             result = (
                 connection.execute(
-                    select(predictions).where(
-                        predictions.c.record_index == record_index
-                    )
+                    select(predictions).where(predictions.c.record_index == record_index)
                 )
                 .mappings()
                 .first()

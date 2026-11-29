@@ -70,15 +70,9 @@ def test_replay_skips_first_30_percent_and_preserves_order(
 
     assert replayed == 7
 
-    predict_calls = [
-        call for call in FakeClient.calls
-        if call[0] == "http://test/predict"
-    ]
+    predict_calls = [call for call in FakeClient.calls if call[0] == "http://test/predict"]
 
-    label_calls = [
-        call for call in FakeClient.calls
-        if call[0] == "http://test/label"
-    ]
+    label_calls = [call for call in FakeClient.calls if call[0] == "http://test/label"]
 
     assert len(predict_calls) == 7
     assert len(label_calls) == 7
@@ -87,15 +81,9 @@ def test_replay_skips_first_30_percent_and_preserves_order(
     # The first 30% (indices 0, 1, 2) must be skipped.
     expected_indices = list(range(3, 10))
 
-    predict_indices = [
-        payload["record_index"]
-        for _, payload in predict_calls
-    ]
+    predict_indices = [payload["record_index"] for _, payload in predict_calls]
 
-    label_indices = [
-        payload["record_index"]
-        for _, payload in label_calls
-    ]
+    label_indices = [payload["record_index"] for _, payload in label_calls]
 
     assert predict_indices == expected_indices
     assert label_indices == expected_indices

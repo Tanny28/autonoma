@@ -39,9 +39,7 @@ async def lifespan(app: FastAPI):
 
     logger.info("AUTONOMA serving layer starting up")
 
-    app.state.prediction_store = PredictionStore(
-        settings.database_url
-    )
+    app.state.prediction_store = PredictionStore(settings.database_url)
     app.state.label_tasks = set()
     app.state.model = None
 

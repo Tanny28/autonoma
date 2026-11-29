@@ -50,9 +50,7 @@ async def delayed_label_ingestion(
     )
 
     if not ingested:
-        raise RuntimeError(
-            f"Failed to ingest label for record_index {record_index}"
-        )
+        raise RuntimeError(f"Failed to ingest label for record_index {record_index}")
 
 
 @router.post("/predict", response_model=PredictResponse)
@@ -113,17 +111,12 @@ async def ingest_label(
         )
 
     # Verify that the corresponding prediction exists before scheduling.
-    existing_prediction = prediction_store.get_prediction(
-        request.record_index
-    )
+    existing_prediction = prediction_store.get_prediction(request.record_index)
 
     if existing_prediction is None:
         raise HTTPException(
             status_code=404,
-            detail=(
-                f"No prediction found for record_index "
-                f"{request.record_index}"
-            ),
+            detail=(f"No prediction found for record_index {request.record_index}"),
         )
 
     delay = settings.label_delay_seconds
