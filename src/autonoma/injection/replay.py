@@ -41,6 +41,9 @@ def replay_csv(
     """
     Replay the final portion of a CSV dataset through the /predict endpoint.
 
+    When target_column is provided, the true label is sent separately to
+    the /label endpoint after the prediction request.
+
     By default, the first 30% is skipped and the remaining 70% is
     replayed in the original temporal order.
     """
@@ -55,14 +58,14 @@ def replay_csv(
     total_rows = _count_rows(path)
     start_index = int(total_rows * start_fraction)
 
-    output_file = None
+    label_endpoint_url = (
+        endpoint_url.rsplit("/", 1)[0] + "/label" if target_column is not None else None
+    )
+
     if output_path is not None:
         output_file = Path(output_path)
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        output_handle = output_file.open(
-            "w",
-            encoding="utf-8",
-        )
+        output_handle = output_file.open("w", encoding="utf-8")
     else:
         output_handle = None
 
@@ -78,17 +81,22 @@ def replay_csv(
             if reader.fieldnames is None:
                 raise ValueError("CSV file must contain a header row")
 
+            if target_column is not None and target_column not in reader.fieldnames:
+                raise ValueError(f"Target column '{target_column}' not found in CSV")
+
             for record_index, row in enumerate(reader):
                 if record_index < start_index:
                     continue
 
                 features: dict[str, float | int | str | None] = {}
+                true_label = None
 
                 for column, value in row.items():
                     if column is None:
                         raise ValueError("CSV contains an unexpected extra column")
 
                     if column == target_column:
+                        true_label = _parse_value(value or "")
                         continue
 
                     features[column] = _parse_value(value or "")
@@ -98,6 +106,7 @@ def replay_csv(
                     "record_index": record_index,
                 }
 
+                # Send features to the prediction endpoint first.
                 response = client.post(
                     endpoint_url,
                     json=payload,
@@ -105,6 +114,20 @@ def replay_csv(
                 response.raise_for_status()
 
                 result = response.json()
+
+                # Send the true label separately after prediction.
+                if label_endpoint_url is not None:
+                    if true_label is None:
+                        raise ValueError(f"Missing true label at record {record_index}")
+
+                    label_response = client.post(
+                        label_endpoint_url,
+                        json={
+                            "record_index": record_index,
+                            "true_label": int(true_label),
+                        },
+                    )
+                    label_response.raise_for_status()
 
                 if output_handle is not None:
                     log_entry = {

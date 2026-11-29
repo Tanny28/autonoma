@@ -16,3 +16,10 @@ class PredictResponse(BaseModel):
     prediction: int
     confidence: float = Field(ge=0.0, le=1.0)
     model_version: str
+
+
+class LabelRequest(BaseModel):
+    """True label received after the configured delay."""
+
+    record_index: int
+    true_label: int

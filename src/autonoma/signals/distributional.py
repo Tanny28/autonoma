@@ -23,7 +23,7 @@ def _numeric(records: Sequence[dict[str, Any]], feature: str) -> list[float]:
     return [
         float(r["features"][feature])
         for r in records
-        if isinstance(r["features"].get(feature), (int, float))
+        if isinstance(r["features"].get(feature), int | float)
     ]
 
 

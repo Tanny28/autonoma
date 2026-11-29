@@ -100,13 +100,13 @@ def concept_drift(
         threshold = median(
             record["features"][region_feature]
             for record in records[:onset_index]
-            if isinstance(record["features"].get(region_feature), (int, float))
+            if isinstance(record["features"].get(region_feature), int | float)
         )
 
     for index, record in enumerate(modified):
         if threshold is not None:
             value = record["features"].get(region_feature)
-            if not isinstance(value, (int, float)) or value <= threshold:
+            if not isinstance(value, int | float) or value <= threshold:
                 continue
         if index >= onset_index and rng.random() < rate:
             record[label_key] = 1 - record[label_key]
@@ -160,7 +160,7 @@ def pipeline_fault(
         factor = 10**sev
         for record in after_onset:
             value = record["features"].get(feature)
-            if isinstance(value, (int, float)):
+            if isinstance(value, int | float):
                 record["features"][feature] = value * factor
 
     elif kind == "freeze":
@@ -242,7 +242,7 @@ def _pre_onset_std(records: list[dict[str, Any]], feature: str, onset_index: int
     values = [
         record["features"][feature]
         for record in records[:onset_index]
-        if isinstance(record["features"].get(feature), (int, float))
+        if isinstance(record["features"].get(feature), int | float)
     ]
     if len(values) < 2:
         raise ValueError(f"Need at least 2 numeric pre-onset values for feature: {feature}")
@@ -275,7 +275,7 @@ def _apply_shift(
 
     for index, record in enumerate(modified):
         value = record["features"].get(feature)
-        if index >= onset_index and isinstance(value, (int, float)):
+        if index >= onset_index and isinstance(value, int | float):
             record["features"][feature] = value + shift(index)
 
     return modified
