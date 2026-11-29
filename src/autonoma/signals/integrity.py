@@ -38,8 +38,8 @@ def _cardinality_ratio(reference: Sequence[Any], current: Sequence[Any]) -> floa
 
 def _range_violation_rate(reference: Sequence[Any], current: Sequence[Any]) -> float:
     """Fraction of current numeric values outside the reference min-max."""
-    ref_nums = [v for v in reference if isinstance(v, (int, float))]
-    cur_nums = [v for v in current if isinstance(v, (int, float))]
+    ref_nums = [v for v in reference if isinstance(v, int | float)]
+    cur_nums = [v for v in current if isinstance(v, int | float)]
     if not ref_nums or not cur_nums:
         return 0.0
     low, high = min(ref_nums), max(ref_nums)

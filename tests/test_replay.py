@@ -1,4 +1,3 @@
-
 import csv
 
 from autonoma.injection.replay import replay_csv
@@ -102,14 +101,22 @@ def test_replay_skips_first_30_percent_and_preserves_order(
     assert label_indices == expected_indices
 
     # Verify prediction feature payloads.
-    for index, (_, payload) in zip(expected_indices, predict_calls):
+    for index, (_, payload) in zip(
+        expected_indices,
+        predict_calls,
+        strict=True,
+    ):
         assert payload["features"] == {
             "feature_a": index,
             "feature_b": index + 10,
         }
 
     # Verify that the target is sent separately to /label.
-    for index, (_, payload) in zip(expected_indices, label_calls):
+    for index, (_, payload) in zip(
+        expected_indices,
+        label_calls,
+        strict=True,
+    ):
         assert payload == {
             "record_index": index,
             "true_label": index % 2,

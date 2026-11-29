@@ -1,9 +1,6 @@
 from pydantic import BaseModel, Field
 
 
-from pydantic import BaseModel, Field
-
-
 class PredictRequest(BaseModel):
     """One replayed record from the evaluation stream."""
 

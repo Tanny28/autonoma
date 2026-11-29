@@ -17,7 +17,6 @@ from autonoma.core.logging import setup_logging
 from autonoma.serving import health, predict
 from autonoma.serving.prediction_store import PredictionStore
 
-
 REQUEST_COUNT = Counter(
     "autonoma_requests_total",
     "Total HTTP requests",

@@ -1,6 +1,6 @@
 """Storage for predictions and delayed true-label ingestion."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     JSON,
@@ -63,7 +63,7 @@ class PredictionStore:
                     prediction=prediction,
                     confidence=confidence,
                     true_label=None,
-                    created_at=datetime.now(timezone.utc),
+                    created_at=datetime.now(UTC),
                     label_received_at=None,
                 )
             )
@@ -78,7 +78,7 @@ class PredictionStore:
                 .where(predictions.c.true_label.is_(None))
                 .values(
                     true_label=true_label,
-                    label_received_at=datetime.now(timezone.utc),
+                    label_received_at=datetime.now(UTC),
                 )
             )
 
