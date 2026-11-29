@@ -1,4 +1,3 @@
-
 """Decision audit logging for remediation (#29)."""
 
 import sqlalchemy as sa
@@ -6,7 +5,6 @@ import sqlalchemy as sa
 from autonoma.agent.arms import Decision
 from autonoma.core.config import settings
 from autonoma.remediation.executor import Outcome
-
 
 metadata = sa.MetaData()
 
@@ -45,13 +43,9 @@ class AuditLogger:
 
         values = {
             "episode": episode_id,
-            "diagnosed_cause": (
-                decision.cause.value if decision.cause is not None else None
-            ),
+            "diagnosed_cause": (decision.cause.value if decision.cause is not None else None),
             "confidence": decision.confidence,
-            "action": (
-                decision.action.value if decision.action is not None else None
-            ),
+            "action": (decision.action.value if decision.action is not None else None),
             "justification": decision.justification,
             "outcome": f"{outcome.status.value}: {outcome.detail}",
         }

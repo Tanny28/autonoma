@@ -1,4 +1,3 @@
-
 """Guard the executor with remediation rate limiting (#29)."""
 
 from autonoma.agent.arms import Decision
@@ -27,9 +26,7 @@ class GuardedExecutor:
     ) -> Outcome:
         # Require an episode ID whenever audit logging is enabled.
         if self.audit_logger is not None and not episode_id:
-            raise ValueError(
-                "episode_id is required when audit logging is enabled"
-            )
+            raise ValueError("episode_id is required when audit logging is enabled")
 
         action = decision.action
 

@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 
 from autonoma.agent.arms import Decision
@@ -139,9 +138,7 @@ def test_approval_pending_does_not_start_cooldown():
 
 def test_audit_logger_records_success_and_rate_limited_outcomes(tmp_path):
     clock = FakeClock()
-    audit_logger = AuditLogger(
-        database_url=f"sqlite:///{tmp_path / 'audit.db'}"
-    )
+    audit_logger = AuditLogger(database_url=f"sqlite:///{tmp_path / 'audit.db'}")
     guarded = make_guarded_executor(clock, audit_logger=audit_logger)
 
     first = guarded.execute(
@@ -157,9 +154,9 @@ def test_audit_logger_records_success_and_rate_limited_outcomes(tmp_path):
     assert second.status is Status.RATE_LIMITED
 
     with audit_logger.engine.connect() as connection:
-        records = connection.execute(
-            select(decision_log).order_by(decision_log.c.id)
-        ).mappings().all()
+        records = (
+            connection.execute(select(decision_log).order_by(decision_log.c.id)).mappings().all()
+        )
 
     assert len(records) == 2
     assert records[0]["episode"] == "episode-001"
