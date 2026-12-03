@@ -27,7 +27,7 @@ from autonoma.core.bundle import read_jsonl
 from autonoma.core.taxonomy import Cause
 
 SCENARIOS = Path("results/scenarios/elec2_scenarios.jsonl")
-MONITORED = ["period", "nswprice", "nswdemand", "vicprice", "vicdemand", "transfer"]
+MONITORED = ["nswprice", "nswdemand", "vicprice", "vicdemand", "transfer"]
 SHUFFLES = 10
 
 
@@ -46,7 +46,6 @@ def episode_summary(windows) -> dict[str, float]:
     return {
         "max_psi": max(max(d.psi.get(f, 0.0) for f in MONITORED) for d in dist),
         "min_ks_p": min(min(d.ks_pvalue.values(), default=1.0) for d in dist),
-        "min_day_chi2_p": min(d.chi2_pvalue.get("day", 1.0) for d in dist),
         "max_range_violation": max(max(i.range_violation_rate.values()) for i in integ),
         "max_null_rate": max(max(i.null_rate.values()) for i in integ),
         "max_stale_run": max(max(i.stale_run_length.values()) for i in integ),

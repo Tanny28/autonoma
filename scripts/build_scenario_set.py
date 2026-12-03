@@ -5,20 +5,26 @@ degradation class at record 1,000 using the injector from
 `autonoma.injection.injector`, and cuts the segment into 500-record windows.
 Every window becomes a SignalBundle computed against the 2,000 clean records
 just before the segment, with the same signal definitions as
-`scripts/preliminary_experiment.py`. Each window is saved with the episode's
-ground truth, one row per window, in a JSONL file.
+`scripts/preliminary_experiment.py` in its calibrated setup. Each window is
+saved with the episode's ground truth, one row per window, in a JSONL file.
+
+Drift thresholds are calibrated the same way: on 200 clean windows from before
+the episodes, PSI at the 95th percentile and accuracy delta at the 5th. They are
+written next to the scenarios, and `scripts/evaluate.py` uses them. Off-the-shelf
+thresholds (PSI > 0.2, KS p < 0.01) fire on almost every clean Elec2 window.
 
 Grid: 5 degradation classes x 3 severities x 5 seeds = 75 episodes.
 
 Run:  PYTHONPATH=src python scripts/build_scenario_set.py
-Out:  results/scenarios/elec2_scenarios.jsonl
+Out:  results/scenarios/elec2_scenarios.jsonl, elec2_scenarios.thresholds.json
 """
 
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import chi2_contingency, ks_2samp
+from scipy.stats import ks_2samp
 from sklearn.datasets import fetch_openml
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score, f1_score
@@ -35,7 +41,9 @@ from autonoma.core.taxonomy import Cause
 from autonoma.injection import injector as inj
 
 OUT = Path("results/scenarios/elec2_scenarios.jsonl")
+THRESHOLDS = OUT.with_suffix(".thresholds.json")
 TRAIN_FRACTION = 0.30
+VIC_LIVE_FROM = 17_424  # vicprice/vicdemand/transfer are constant before this row
 CALIB_END = 25_000  # episodes start after this row, as in the preliminary experiment
 REF_LEN, SEG_LEN, WIN, ONSET = 2_000, 3_500, 500, 1_000
 SEVERITIES = (1, 2, 3)
@@ -46,7 +54,8 @@ PIPELINE_KINDS = ("null", "scale", "freeze")
 NUMERIC = ["period", "nswprice", "nswdemand", "vicprice", "vicdemand", "transfer"]
 FEATURES = ["day", *NUMERIC]
 TARGET_FEATURE = "nswdemand"
-MONITORED = NUMERIC
+# Calibrated setup: period (time of day) cycles by design, so it is not monitored.
+MONITORED = ["nswprice", "nswdemand", "vicprice", "vicdemand", "transfer"]
 
 
 def load() -> tuple[pd.DataFrame, np.ndarray]:
@@ -101,17 +110,13 @@ def window_bundle(
         range_v[f] = float(((cc < r.min()) | (cc > r.max())).mean()) if len(cc) else 0.0
         stale[f] = longest_run(c)
         card[f] = len(np.unique(cc)) / max(len(np.unique(r[-len(c) :])), 1)
-    table = pd.crosstab(np.r_[np.zeros(len(ref)), np.ones(len(w))], np.r_[ref["day"], w["day"]])
-    chi = {"day": float(chi2_contingency(table)[1])}
     acc, f1 = accuracy_score(yw, pw), f1_score(yw, pw, zero_division=0)
     return SignalBundle(
         dataset="elec2",
         episode_id=episode_id,
         window_start=start,
         window_end=start + len(w) - 1,
-        distributional=DistributionalSignals(
-            ks_statistic=ks_s, ks_pvalue=ks_p, psi=ps, chi2_pvalue=chi
-        ),
+        distributional=DistributionalSignals(ks_statistic=ks_s, ks_pvalue=ks_p, psi=ps),
         performance=PerformanceSignals(
             labels_available=len(yw),
             accuracy=acc,
@@ -191,14 +196,44 @@ def build(x: pd.DataFrame, y: np.ndarray, model) -> list[LabelledBundle]:
     return rows
 
 
+def calibrate(x: pd.DataFrame, y: np.ndarray, model, n: int = 200) -> dict[str, float]:
+    """Drift thresholds from clean windows before the episodes, as in the preliminary run."""
+    rng = np.random.default_rng(7)
+    psis, acc_deltas = [], []
+    for _ in range(n):
+        s0 = int(rng.integers(VIC_LIVE_FROM + REF_LEN, CALIB_END - WIN))
+        ref, yr = x.iloc[s0 - REF_LEN : s0], y[s0 - REF_LEN : s0]
+        rp = model.predict(ref)
+        w = x.iloc[s0 : s0 + WIN]
+        b = window_bundle(
+            "calibration",
+            s0,
+            w,
+            ref,
+            accuracy_score(yr, rp),
+            f1_score(yr, rp, zero_division=0),
+            y[s0 : s0 + WIN],
+            model.predict(w),
+        )
+        psis.append(max(b.distributional.psi.values()))
+        acc_deltas.append(b.performance.accuracy_delta)
+    return {
+        "psi": float(np.quantile(psis, 0.95)),
+        "accuracy_drop": float(np.quantile(acc_deltas, 0.05)),
+    }
+
+
 def main() -> None:
     x, y = load()
     n_train = int(len(x) * TRAIN_FRACTION)
     model = HistGradientBoostingClassifier(random_state=42).fit(x[:n_train], y[:n_train])
     rows = build(x, y, model)
     write_jsonl(rows, OUT)
+    thresholds = calibrate(x, y, model)
+    THRESHOLDS.write_text(json.dumps(thresholds, indent=2))
     episodes = len({r.truth.episode_id for r in rows})
     print(f"wrote {len(rows)} windows from {episodes} episodes to {OUT}")
+    print(f"calibrated thresholds {thresholds} to {THRESHOLDS}")
 
 
 if __name__ == "__main__":
