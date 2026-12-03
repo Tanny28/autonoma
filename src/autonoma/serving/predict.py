@@ -3,6 +3,7 @@ import asyncio
 import mlflow.sklearn
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
+from prometheus_client import Counter
 
 from autonoma.core.config import settings
 from autonoma.serving.schemas import (
@@ -12,6 +13,9 @@ from autonoma.serving.schemas import (
 )
 
 router = APIRouter(tags=["predict"])
+
+# Read by the "Prediction Distribution" panel of the Grafana dashboard.
+PREDICTIONS = Counter("autonoma_predictions", "Predictions served", ["prediction"])
 
 MODEL_NAME = "AutonomaElec2"
 MODEL_ALIAS = "champion"
@@ -85,6 +89,8 @@ async def predict(
             prediction=prediction,
             confidence=confidence,
         )
+
+    PREDICTIONS.labels(prediction=str(prediction)).inc()
 
     return PredictResponse(
         prediction=prediction,

@@ -1,4 +1,5 @@
 import os
+import sys
 
 import mlflow
 import mlflow.sklearn
@@ -20,6 +21,8 @@ RANDOM_STATE = 42
 def load_elec2():
     dataset = fetch_openml(data_id=151, as_frame=True)
     features = dataset.data.copy()
+    # OpenML stores day as the strings "1".."7"; the API and replay send integers.
+    features["day"] = features["day"].astype(int)
     target = dataset.target.copy()
     return features, target
 
@@ -62,6 +65,8 @@ def build_model() -> Pipeline:
 
 
 def main():
+    # MLflow prints emoji; the default Windows console encoding cannot, and crashes.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
     mlflow.set_tracking_uri(tracking_uri)
     mlflow.set_experiment(EXPERIMENT_NAME)
@@ -124,6 +129,9 @@ def main():
             artifact_path="model",
             signature=signature,
             registered_model_name=MODEL_NAME,
+            # MLflow 3 saves sklearn models with skops, which only loads allow-listed
+            # classes. The forest's tree class is not on the default list.
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
         )
 
         run_id = run.info.run_id

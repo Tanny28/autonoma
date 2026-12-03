@@ -33,12 +33,18 @@ services:
       - autonoma-net
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.17.2
+    # Keep the server on the same major version as the mlflow client in pyproject.toml.
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    # db upgrade migrates a store created by an older server; it is a no-op otherwise.
+    # artifacts-destination makes the server proxy model files, so clients on the host
+    # and in the api container read and write the same store.
     command: >
       bash -c "pip install psycopg2-binary -q &&
+      mlflow db upgrade postgresql+psycopg2://${POSTGRES_USER:-autonoma}:${POSTGRES_PASSWORD:-autonoma_dev_pw}@postgres:5432/mlflow &&
       mlflow server
-      --backend-store-uri postgresql://${POSTGRES_USER:-autonoma}:${POSTGRES_PASSWORD:-autonoma_dev_pw}@postgres:5432/mlflow
-      --default-artifact-root /mlartifacts
+      --backend-store-uri postgresql+psycopg2://${POSTGRES_USER:-autonoma}:${POSTGRES_PASSWORD:-autonoma_dev_pw}@postgres:5432/mlflow
+      --artifacts-destination /mlartifacts
+      --allowed-hosts localhost:5000,127.0.0.1:5000,mlflow:5000
       --host 0.0.0.0
       --port 5000"
     ports:
@@ -83,6 +89,10 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      # Import the mounted source, not the copy installed at build time, so
+      # --reload picks up code changes without rebuilding the image.
+      PYTHONPATH: /app/src
     volumes:
       - ./src:/app/src
     command: >
