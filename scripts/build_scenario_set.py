@@ -93,7 +93,8 @@ def window_bundle(
         r, c = ref[f].to_numpy(), w[f].to_numpy()
         cc = c[~np.isnan(c)]
         if len(cc):
-            res = ks_2samp(r, cc)
+            # Exact KS on 2,000 vs 500 values with ties can run for minutes.
+            res = ks_2samp(r, cc, method="asymp")
             ks_s[f], ks_p[f] = float(res.statistic), float(res.pvalue)
         ps[f] = psi(r, c)
         nulls[f] = float(np.isnan(c).mean())
