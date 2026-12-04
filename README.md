@@ -199,23 +199,48 @@ make up
 
 `make down` stops the stack; `make clean` also removes volumes.
 
+### Run the demo
+
+With the stack up, from the repo root (`PYTHONPATH=src`):
+
+```bash
+python -m autonoma.training.train_elec2      # train the baseline, register it as AutonomaElec2@champion
+python scripts/export_elec2_csv.py           # write results/elec2.csv
+python -m autonoma.injection.replay --input results/elec2.csv --target-column class --start-fraction 0.99
+```
+
+The replay sends each record to `/predict` and its true label to `/label`, which stores it after `LABEL_DELAY_SECONDS`. Request rate, latency and the prediction split appear in Grafana (login `admin` / `admin`).
+
+Volumes created before December 2026 hold an older MLflow store and miss the `decision_log` table. Run `make clean` before `make up` to start fresh (this deletes local data).
+
+### Run the evaluation
+
+```bash
+python scripts/build_scenario_set.py         # 75 labelled episodes + calibrated thresholds
+python scripts/check_separability.py         # can the signals tell the five causes apart?
+python scripts/evaluate.py results/scenarios/elec2_scenarios.jsonl
+```
+
+`evaluate.py` runs arms 1-3, and arms 5-6 when `GROQ_API_KEY` is set. It writes `results/evaluation/report.json`.
+
 ## Status
 
-Semester VII is in progress. O1 gates everything else — the agent cannot be evaluated until labelled degradation episodes exist.
+Semester VII: the pipeline is built and tested end to end on Elec2. Semester VIII runs the full six-arm evaluation.
 
 | Component | Objective | Status |
 |---|---|---|
 | Serving layer, Docker stack, CI | — | Shipped |
 | Shared five-class taxonomy | — | Shipped |
-| Baseline model on Elec2 + MLflow registry | O1 | In progress |
-| Replay harness + five-class injector | O1 | In progress |
-| Three-family signal extraction | O1 | In progress |
-| Alert-only and always-retrain arms | O4 | Planned, Sem VII |
-| LLM diagnostic agent | O2 | Planned, Sem VIII |
-| Rule and classifier ablation arms | O4 | Planned, Sem VIII |
-| Guardrailed executor | O3 | Planned, Sem VIII |
-| Incident memory and recurrence experiment | O2 | Planned, Sem VIII |
-| Full six-arm evaluation | O4 | Planned, Sem VIII |
+| Baseline model on Elec2 + MLflow registry | O1 | Shipped |
+| Replay harness, delayed labels, five-class injector | O1 | Shipped |
+| Distributional, performance and integrity signals | O1 | Shipped |
+| Labelled scenario set and separability check | O1 | Shipped |
+| Alert-only, always-retrain and rule arms | O4 | Shipped |
+| LLM diagnostic agent and incident memory | O2 | Built; real runs in Sem VIII |
+| Guardrailed executor (validation gate, rollback, rate limit, audit log) | O3 | Built; inside the replay loop in Sem VIII |
+| Evaluation harness (metrics, faithfulness check) | O4 | Built; six-arm run in Sem VIII |
+| Classifier arm | O4 | Sem VIII |
+| Airlines and UCI Credit datasets | O4 | Sem VIII |
 
 ## Scope and limitations
 
